@@ -2,10 +2,54 @@
 
 <h3>Search Jobs By Tags Here</h3>
 
-<Counter />
+<label for="tagSelect">Filter by tag</label>
+<select id="tagSelect" class="form-select mb-3" @bind="selectedTag">
+    @foreach (var tag in AvailableTags)
+    {
+        <option value="@tag">@tag</option>
+    }
+</select>
 
-<Weather />
+@if (!FilteredJobs.Any())
+{
+    <p>No jobs found for "@selectedTag".</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var job in FilteredJobs)
+        {
+            <li class="list-group-item">
+                <strong>@job.Title</strong>
+                <div class="text-muted small">Tags: @string.Join(", ", job.Tags)</div>
+            </li>
+        }
+    </ul>
+}
 
-@code{
+@code {
+    private string selectedTag = "All";
 
+    private readonly List<Job> jobs = new()
+    {
+        new Job("Business", new[] { "business" }),
+        new Job("Engineering", new[] { "engineering" }),
+        new Job("Marketing", new[] { "marketing" }),
+        new Job("Social Services", new[] { "social services" }),
+        new Job("Healthcare", new[] { "healthcare" }),
+        new Job("Tech", new[] { "tech" }),
+        new Job("Arts", new[] { "arts" })
+    };
+
+    private IEnumerable<string> AvailableTags =>
+        new[] { "All" }
+            .Concat(jobs.SelectMany(j => j.Tags)
+                        .Distinct(StringComparer.OrdinalIgnoreCase));
+
+    private IEnumerable<Job> FilteredJobs =>
+        selectedTag == "All"
+            ? jobs
+            : jobs.Where(j => j.Tags.Any(t => string.Equals(t, selectedTag, StringComparison.OrdinalIgnoreCase)));
+
+    private sealed record Job(string Title, string[] Tags);
 }
