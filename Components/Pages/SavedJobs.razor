@@ -1,0 +1,76 @@
+﻿@page "/savedjobs"
+@using ProjectJob.Models
+@using ProjectJob.Services
+
+<h3>Saved Jobs</h3>
+
+@if (!savedJobs.Any())
+{
+    <p>No saved jobs yet. Use the listings to save jobs you like.</p>
+
+    <!-- helper for testing: add a sample job -->
+    <button class="btn btn-primary" @onclick="AddSampleJob">Add sample job</button>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var job in savedJobs)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>@job.Title</strong>
+                    <div class="text-muted">@job.Employer</div>
+                    <div class="small">Tags: @string.Join(", ", job.Tags)</div>
+                    @if (!string.IsNullOrWhiteSpace(job.Description))
+                    {
+                        <p class="mt-2 mb-0">@job.Description</p>
+                    }
+                </div>
+
+                <div class="ms-3">
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(job.Id)">Remove</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<Job> savedJobs = Array.Empty<Job>();
+
+    protected override void OnInitialized()
+    {
+        Refresh();
+        SavedJobsService.Instance.SavedJobsChanged += OnSavedJobsChanged;
+    }
+
+    private void OnSavedJobsChanged()
+    {
+        Refresh();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Refresh() => savedJobs = SavedJobsService.Instance.GetAll();
+
+    private void Remove(string id) => SavedJobsService.Instance.Remove(id);
+
+    // Helper to quickly add a sample job for testing the UI.
+    private void AddSampleJob()
+    {
+        var id = Guid.NewGuid().ToString("D");
+        var sample = new Job(
+            Id: id,
+            Title: "Sample Employer Job",
+            Employer: "Sample Employer Inc.",
+            Tags: new[] { "tech", "engineering" },
+            Description: "This is a sample job created for testing saved jobs UI."
+        );
+
+        SavedJobsService.Instance.Save(sample);
+    }
+
+    public void Dispose()
+    {
+        SavedJobsService.Instance.SavedJobsChanged -= OnSavedJobsChanged;
+    }
+}
